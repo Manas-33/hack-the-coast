@@ -1,0 +1,19 @@
+backend/.venv/
+backend/__pycache__/
+backend/secrets/
+backend/.env
+state/
+outbox/
+inbox/archive/
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+node_modules/
+.DS_Store
+**/.DS_Store
+*.log
+# .cursor/
+
+POP - Hack The Coast 2026 - FILE REPOSITORY/
+Prince of Peace Supply Chain Project HTC1016.pdf
+cursor_hackathon_project_ideas_and_prom.md

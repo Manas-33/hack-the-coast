@@ -1,0 +1,100 @@
+# Decision-engine cost-model parameters.
+# Tune live without code edits; reload by restarting the backend.
+# Every value used by a recommendation is surfaced in the API response so
+# the UI can show "how we got this number" on hover.
+
+penalty_avg_by_cause:
+  # Average $ penalty per occurrence, used by cost_model when sizing
+  # the wait-cost branch. Sourced from the chargebacks fact table
+  # (mean amount per cause_code in the trailing 24 months).
+  "CRED11-F": 850.0    # Penalty - Shipping Related
+  "CRED11-O": 400.0    # Penalty - Compliance Related
+  CRED12:    1425.0    # Post-audits Claim
+  CRED18:    1860.0    # Freight Allowance/Deduction
+  CRED08:    260.0     # Damages return
+  CRED13:    740.0     # Distributor charges
+
+transfer_cost_multiplier: 1.0
+handling_cost_per_pallet: 25.0
+
+otif_weight: 1.0
+otif_drop_per_miss: 0.4
+otif_revenue_at_risk_pct: 0.03
+otif_decay_factor: 0.7
+
+window_miss_default_prob: 0.35
+window_penalty: 600.0
+
+backtest_lookback_days: 14
+confidence_decay_per_day: 0.995
+
+risk_score_weights:
+  dos: 0.35
+  demand: 0.20
+  orders_in_window: 0.15
+  history: 0.20
+  otif: 0.10
+
+otif_thresholds:
+  WALMART: 95.0
+  COSTCO: 98.0
+  SPROUTS: 96.0
+  WHOLEFOODS: 95.0
+  KEHE: 96.0
+  UNFI: 96.0
+
+# Cause codes the engine MUST treat as commercial concessions, not
+# operational misses. These are trade-promo / markdown / slotting /
+# co-op fees that even a perfect ops team cannot prevent. Headline
+# preventability is computed only on cause codes NOT in this list.
+tpr_cause_codes:
+  - CRED01     # Slotting
+  - CRED02     # Retailer TPR/Insertion/Admin Fee/Promo Funding
+  - CRED03     # Retailer TPR Scan Down
+  - CRED04     # Distributor Promotion Support / TPR Fees
+  - CRED05     # Distributor Promotion Support / TPR Scan Down
+  - CRED06     # Co-op / Business Development Funding
+  - CRED07     # Planogram Reset Fee allocation & End Cap
+  - CRED09     # New Store Opening / Allowance
+  - CRED10     # Trade Show Booth Fee
+  - "CRED10-D" # Trade Show Promo Discount
+  - CRED15     # Markdown Charges (%) - retailer markdown, not late-ship
+  - CRED17     # Coupon Redemption / Clearing House Fee
+  - CRED19     # Trade Discount / Sales Discount
+  - CRED20     # Samples
+  - "CRED-COM" # Commission
+  - "CRED-DIS" # Discounts
+  - "CRED-PRO" # Promotional (End Cap etc.)
+  - TPR
+  - MARKDOWN
+  - PROMO
+
+# Per-cause-code preventability factors used by the backtest harness.
+# `copilot` = % of actual chargeback Copilot would have prevented if
+# running 14 days before the doc_date (assumes operator approves the
+# recommended action). `manual` = baseline ops process (reactive, no
+# cross-DC visibility, no FDA/holds awareness).
+#
+# Mapping is grounded in the actual cause_desc text from the chargeback
+# fact table (verified against the data dictionary):
+#   CRED11-F "Penalty - Shipping Related"   -> primary copilot win
+#   CRED11-O "Penalty - Compliance Related" -> compliance / OTIF window
+#   CRED12   "Post Audits Claim"            -> mixed delivery / pricing
+#   CRED18   "Freight Allowance/Deduction"  -> avoidable by reroute
+#   CRED-SDT "Short-Dated Items"            -> ship-fresher-stock policy
+#   CRED08   "Damages Return"               -> partly carrier, partly ops
+#   CRED13   "Distributor Charges"          -> mostly commercial
+# All TPR / promo / slotting / markdown codes are flagged 0 here AND
+# in tpr_cause_codes above, so the headline only reflects savings the
+# model can actually defend.
+cause_preventability:
+  "CRED11-F": { copilot: 0.65, manual: 0.10, label: "Shipping penalty" }
+  "CRED11-O": { copilot: 0.50, manual: 0.10, label: "Compliance penalty" }
+  CRED12:     { copilot: 0.35, manual: 0.10, label: "Post-audit (delivery window)" }
+  CRED18:     { copilot: 0.40, manual: 0.10, label: "Freight allowance / deduction" }
+  "CRED-SDT": { copilot: 0.60, manual: 0.10, label: "Short-dated items" }
+  CRED08:     { copilot: 0.10, manual: 0.02, label: "Damages return" }
+  "CRED-DMG": { copilot: 0.10, manual: 0.02, label: "Damages" }
+  CRED13:     { copilot: 0.15, manual: 0.05, label: "Distributor charges" }
+  CRED21:     { copilot: 0.10, manual: 0.02, label: "Repacking / bagging" }
+  default:    { copilot: 0.00, manual: 0.00, label: "Commercial / non-operational" }

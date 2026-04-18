@@ -1,0 +1,261 @@
+# PoP source-file -> canonical-column map.
+# Built from POP_DataDictionary.xlsx + actual file headers.
+# Aliases are case-insensitive and whitespace-tolerant. Missing optional
+# columns produce a row in `ingest_warnings` rather than failing the load.
+
+# Location-code lookup (LOCNCODE Glossary in DataDictionary.xlsx).
+location_codes:
+  "1": SF       # San Francisco, CA
+  "1.0": SF
+  "2": NJ       # New Jersey, NJ
+  "2.0": NJ
+  "3": LA       # Los Angeles, CA
+  "3.0": LA
+  "E1": SF_ECOM # SF Warehouse Inventory (Shopify eCom)
+  "L":  COPACK
+  "U":  PRODUCTION
+  "W":  WEEE_ECOM
+  "ZD": RETURNS
+
+# Major DCs that we ship from (used by imbalance/transfer logic).
+ship_dcs: [SF, NJ, LA]
+
+files:
+
+  sales:
+    source: sales_history.csv
+    format: csv
+    aliases:
+      dc:               [LOCNCODE, "Location Code"]
+      salesperson_id:   [SLPRSNID, "Salesperson ID"]
+      customer_id:      [CUSTNMBR, "Customer Number"]
+      city:             [CITY]
+      state:            [STATE]
+      zip:              [ZIPCODE, "Zip Code"]
+      sop_type:         ["SOP TYPE", SOPTYPE]
+      sop_number:       [SOPNUMBE, "SOP Number"]
+      doc_date:         [DOCDATE, "Document Date"]
+      sku:              [ITEMNMBR, "Item Number"]
+      sku_desc:         [ITEMDESC, "Item Description", Description]
+      quantity:         [QUANTITY_adj, QUANTITY, Quantity]
+      uofm:             [UOFM, "U Of M"]
+      qty_base:         [QTYBSUOM, "Qty Base UOM"]
+      ext_price:        [XTNDPRCE_adj, XTNDPRCE, "Extended Price"]
+      ext_cost:         [EXTDCOST_adj, EXTDCOST, "Extended Cost"]
+      customer_type:    ["Customer Type"]
+      product_type:     ["Product Type"]
+      source_file:      [Source_File]
+      unit_price:       [Unit_Price_adj, "Unit Price"]
+      uom_price:        [UOM_Price]
+      gross_profit:     [Gross_Profit_adj, "Gross Profit"]
+      margin_pct:       [Margin_Pct_adj, "Margin Pct"]
+
+  inventory_snapshot:
+    source: inventory_snapshot.xlsx
+    format: xlsx_multisheet
+    # Each sheet name maps to a DC; we add a synthesised `dc` column.
+    sheet_to_dc:
+      "Site 1 - SF": SF
+      "Site 2 - NJ": NJ
+      "Site 3 - LA": LA
+    aliases:
+      sku:              ["Item Number", ITEMNMBR]
+      sku_desc:         [Description, "Item Description"]
+      available:        [Available, "Available QTY"]
+      on_hand:          ["On Hand", ONHAND]
+
+  chargebacks:
+    source: chargebacks.xlsx
+    format: xlsx
+    sheet: "Data - Deductions & Cause Code"
+    aliases:
+      dc:               ["Location Code", LOCNCODE]
+      salesperson_id:   ["Salesperson ID", SLPRSNID]
+      customer_id:      ["Customer Number", CUSTNMBR]
+      city:             ["City from Sales Transaction", CITY]
+      state:            ["State from Sales Transaction", STATE]
+      sop_type:         ["SOP Type", SOPTYPE]
+      sop_number:       ["SOP Number", SOPNUMBE]
+      customer_po:      ["Customer PO Number"]
+      doc_date:         ["Document Date", DOCDATE]
+      cause_code:       ["Cause Code"]
+      cause_desc:       ["Cause Code Desc", "Cause Description"]
+      sku_desc:         ["Item Description", ITEMDESC]
+      amount:           ["Extended Price", XTNDPRCE]
+
+  po_history:
+    source: po_history.xlsx
+    format: xlsx
+    sheet: "PO Order History 2023-2025"
+    aliases:
+      po_number:        ["PO Number"]
+      po_date:          ["PO Date"]
+      required_date:    ["Required Date"]
+      promised_ship:    ["Promised Ship Date"]
+      receipt_date:     ["Receipt Date"]
+      pop_receipt:      ["POP Receipt Number"]
+      sku:              ["Item Number", ITEMNMBR]
+      sku_desc:         ["Item Description"]
+      qty_shipped:      ["QTY Shipped"]
+      qty_invoiced:     ["QTY Invoiced"]
+      unit_cost:        ["Unit Cost"]
+      ext_cost:         ["Extended Cost"]
+      vendor_id:        ["Vendor ID"]
+      dc:               ["Location Code", LOCNCODE]
+      ship_to:          ["Primary Ship To Address"]
+      ship_method:      ["Shipping Method"]
+
+  import_shipments:
+    source: import_shipment_status.xlsx
+    format: xlsx_concat
+    # Concatenate all sheets matching a year-suffix pattern. Sheet name is
+    # preserved as `source_sheet` for traceability. Header row is auto-detected
+    # by scanning the first 10 rows for `Container` or `PO #` cells.
+    sheet_pattern: "(Tiger Balm|Other Products|Ginger Chews|Extended Gate Fee).*\\d{4}"
+    header_scan_rows: 12
+    aliases:
+      po_number:        ["PO #", "PO Number", "PO"]
+      container:        ["Container #", Container, "Container No"]
+      vendor:           [Vendor, "Vendor Name", "Manufacturer"]
+      sku:              ["Item Number", "Item #", ITEMNMBR]
+      sku_desc:         [Description, "Item Description"]
+      ship_date:        ["Ship Date", "ETD", "ETD Origin"]
+      eta:              [ETA, "ETA Destination", "Arrival Date"]
+      port:             ["Port", "Discharge Port", "Destination Port"]
+      dc:               ["Destination", "Destination DC", "Location"]
+      qty_cases:        ["QTY Cases", "Cases", "Case Qty"]
+      qty_units:        ["QTY", Quantity, Units]
+      remarks:          [Remarks, Notes, Status, "Status Notes"]
+
+  transfer_history:
+    source: transfer_history.xlsx
+    format: xlsx
+    sheet: "Inventory Transactions - "
+    aliases:
+      doc_number:       ["Document Number"]
+      doc_date:         ["Document Date"]
+      doc_type:         ["Document Type"]
+      sku:              ["Item Number"]
+      sku_desc:         ["Item Description"]
+      uofm:             ["U Of M"]
+      qty:              ["TRX QTY"]
+      unit_cost:        ["Unit Cost"]
+      ext_cost:         ["Extended Cost"]
+      from_dc:          ["TRX Location"]
+      to_dc:            ["Transfer To Location"]
+      status:           ["Document Status"]
+
+  freight_rates:
+    source: transfer_history.xlsx
+    format: xlsx
+    sheet: "TransferRate"
+    aliases:
+      shipped_date:     [Shipped]
+      transfer_id:      ["Transfer #", "Transfer Number"]
+      from_dc:          [From]
+      to_dc:            [To]
+      pallets:          ["# of pallets"]
+      carrier:          [Carrier]
+      quote:            [Quote]
+      cost_per_pallet:  ["Cost/Pallet"]
+      notes:            [Notes]
+      closed_date:      ["Closed Date"]
+      pick_complete:    ["Completed picking date"]
+      days_to_pick:     ["# of days to pick"]
+
+  transfer_requests:
+    source: transfer_requests.xlsx
+    format: xlsx_freeform
+    # 6 sheets, one per lane (SF-LA Mon, NJ-LA Tue, ...). Header is buried;
+    # the loader walks rows looking for blocks that start with "Item Number"
+    # or "SKU" and treats subsequent rows as request lines until a blank.
+    # The from_dc / to_dc are parsed from the sheet name.
+    sheet_pattern: "^[A-Z]{2}-[A-Z]{2}.*"
+    aliases:
+      sku:              ["Item Number", SKU, "Item #"]
+      sku_desc:         [Description, "Item Description"]
+      qty_requested:    ["QTY Requested", "Qty", "Quantity"]
+      requested_by:     ["Requested By", Requestor]
+      notes:            [Notes, Comments, Remarks]
+      requested_date:   ["Requested Date", Date]
+
+  vendor_master:
+    source: vendor_master.xlsx
+    format: xlsx
+    sheet: "Supplier Master"
+    aliases:
+      brand:            [Brand]
+      product_line:     ["Product Line"]
+      category:         [Category]
+      wh_legend:        ["Abbr. Legend (for WH)", "Abbr. Legend"]
+      vendor_id:        ["Vendor ID"]
+      state:            [State]
+      zip:              [Zip]
+      status:           ["Vendor Status"]
+      country:          [Country]
+      country2:         ["Country 2"]
+      seasonality:      [Seasonality]
+      active_skus:      ["# of SKUs (active)"]
+      notes:            [Notes]
+      ap_support:       ["A&P (Y/N)"]
+      shipment_terms:   ["Shipment Terms"]
+      payment_terms:    ["Payment Terms"]
+      payment_currency: ["Payment Currency"]
+
+  sku_master:
+    source: sku_master.xlsx
+    format: xlsx
+    sheet: "Item Spec Master"
+    aliases:
+      sku:              ["Item Number"]
+      sku_desc:         [Description]
+      case_pack:        ["Case Pack"]
+      unit_dim:         ["unit dimension (L*W*H) (in)"]
+      inner_case_dim:   ["inner case dimension (L*W*H) (in)"]
+      master_case_dim:  ["master case dimension (L*W*H) (in)"]
+      cases_per_pallet: ["Case/ Pallet", "Cases per Pallet"]
+      upc:              ["UPC#", UPC]
+      master_upc:       ["Mstr Ctn UPC#"]
+      country_origin:   ["Country of Origin"]
+      shelf_life_mo:    ["Shelf Life (Months)"]
+      manufacturer:     ["Maufactuer/ CoPacker", "Manufacturer/CoPacker"]
+      lead_time_days:   ["Lead Time"]
+      moq:              [MOQ]
+      allergens:        [Allergens]
+
+  sales_channel_key:
+    source: sales_channel_key.xlsx
+    format: xlsx
+    sheet: "Sheet1"
+    aliases:
+      salesperson_id:   [SLPRSNID]
+      sales_channel:    [SALESCHANNEL]
+      sales_channel_desc: [SALESCHANNEL_DESC]
+
+  assembly_orders:
+    source: assembly_orders.xlsx
+    format: xlsx
+    sheet: "Inventory Transactions - Invent"
+    aliases:
+      doc_date:         ["Document Date"]
+      doc_number:       ["Document Number"]
+      doc_type:         ["Document Type"]
+      sku:              ["Item Number"]
+      uofm:             ["U Of M"]
+      qty:              ["TRX QTY"]
+      unit_cost:        ["Unit Cost"]
+      ext_cost:         ["Extended Cost"]
+      dc:               ["TRX Location"]
+      status:           ["Document Status"]
+
+# Channel policy used by demand.py.
+channel_policy:
+  default:        rolling_mean
+  Mainstream:     rolling_mean
+  HealthFood:     rolling_mean
+  Asian Ethnic:   spike_aware
+  eCom:           croston
+
+# Asian Ethnic spike multiplier definition.
+spike_window_days: 7
+spike_baseline_days: 28
