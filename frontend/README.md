@@ -23,7 +23,6 @@ app/
   otif/page.tsx
   holds/page.tsx
   ask/page.tsx
-  limitations/page.tsx
 components/
   ui/                 shadcn primitives
   InboxRow.tsx

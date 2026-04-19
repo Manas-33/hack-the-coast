@@ -157,7 +157,7 @@ export function InboxClient({
     <div className="space-y-6">
       <PageHeader
         eyebrow="Decision queue"
-        title="Today's preventable revenue"
+        title="Today's recommendations"
         description={
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
             <span className="inline-flex items-center gap-1.5">
@@ -195,10 +195,10 @@ export function InboxClient({
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiBadge
-          label="Preventable lift (annualised)"
+          label="Annual preventable revenue"
           value={fmtUsd(kpis?.preventable_lift_usd, { compact: true })}
           accent="green"
-          hint="Net P&L lift from a 2024 backtest of operational chargebacks Flux would have prevented (cause-code weighted), minus added freight."
+          hint="Annualised net P&L lift from a 2024 backtest: chargebacks Flux would have prevented (cause-code weighted) minus the manual baseline minus added freight."
         />
         <KpiBadge
           label="Decisions in queue"

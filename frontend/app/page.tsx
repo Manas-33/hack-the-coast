@@ -81,12 +81,6 @@ export default function Landing() {
           </span>
         </Link>
         <div className="flex items-center gap-4">
-          <Link
-            href="/limitations"
-            className="hidden text-[12.5px] text-muted-foreground transition-colors hover:text-foreground sm:inline"
-          >
-            What it is, what it is not
-          </Link>
           <ThemeToggle />
         </div>
       </header>

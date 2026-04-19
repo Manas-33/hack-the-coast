@@ -13,7 +13,6 @@ import {
   Target,
   PauseCircle,
   Sparkles,
-  Info,
   Menu,
 } from "lucide-react";
 
@@ -25,7 +24,6 @@ const NAV = [
   { href: "/otif", label: "OTIF", icon: Target },
   { href: "/holds", label: "Holds", icon: PauseCircle },
   { href: "/ask", label: "Ask", icon: Sparkles },
-  { href: "/limitations", label: "Limitations", icon: Info },
 ];
 
 export function AppShell({ children }: { children: React.ReactNode }) {
