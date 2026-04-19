@@ -6,7 +6,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
-import { Filter, RefreshCw, Download, Sparkles, Calendar } from "lucide-react";
+import {
+  Filter,
+  RefreshCw,
+  Download,
+  Sparkles,
+  Calendar,
+  ArrowRight,
+  Package,
+} from "lucide-react";
 import {
   api,
   fmtNum,
@@ -190,7 +198,7 @@ export function InboxClient({
           label="Preventable lift (annualised)"
           value={fmtUsd(kpis?.preventable_lift_usd, { compact: true })}
           accent="green"
-          hint="Net P&L lift from a 2024 backtest of operational chargebacks the Copilot would have prevented (cause-code weighted), minus added freight."
+          hint="Net P&L lift from a 2024 backtest of operational chargebacks Flux would have prevented (cause-code weighted), minus added freight."
         />
         <KpiBadge
           label="Decisions in queue"
@@ -264,7 +272,7 @@ export function InboxClient({
               <div className="text-sm font-medium">Inbox zero</div>
               <p className="text-xs text-muted-foreground max-w-sm">
                 No decisions match the current filter. Open the historical
-                replay (Rewind) to see what the Copilot would have done in 2024.
+                replay (Rewind) to see what Flux would have done in 2024.
               </p>
             </div>
           ) : (
@@ -301,6 +309,32 @@ export function InboxClient({
   );
 }
 
+const ACTION_TONE: Record<string, string> = {
+  REROUTE:
+    "bg-sky-500/12 text-sky-700 dark:text-sky-300 border-sky-500/30",
+  TRANSFER:
+    "bg-emerald-500/12 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  HOLD:
+    "bg-amber-500/12 text-amber-700 dark:text-amber-300 border-amber-500/30",
+  REORDER:
+    "bg-violet-500/12 text-violet-700 dark:text-violet-300 border-violet-500/30",
+  SHELF_LIFE:
+    "bg-rose-500/12 text-rose-700 dark:text-rose-300 border-rose-500/30",
+};
+
+function ActionPill({ action }: { action: string }) {
+  const tone =
+    ACTION_TONE[action] ??
+    "bg-muted text-foreground border-border/60";
+  return (
+    <span
+      className={`inline-flex items-center rounded-md border px-2 py-0.5 text-[10.5px] font-semibold uppercase tracking-[0.08em] ${tone}`}
+    >
+      {action.replace("_", " ")}
+    </span>
+  );
+}
+
 function InboxRow({
   d,
   active,
@@ -315,43 +349,78 @@ function InboxRow({
   onReject: () => void;
 }) {
   const savings = d.cost_breakdown?.savings;
+  const hasRoute = !!(d.from_dc && d.to_dc);
   return (
     <li
       onClick={onClick}
-      className={`group flex cursor-pointer items-center gap-4 px-4 py-3 transition ${
+      className={`group flex cursor-pointer items-start gap-4 px-4 py-3.5 transition ${
         active ? "bg-muted/40" : "hover:bg-muted/20"
       }`}
     >
       <SeverityDot severity={d.severity} />
-      <div className="flex-1 min-w-0">
-        <div className="flex items-center gap-2">
-          <span className="text-sm font-semibold">{d.action}</span>
-          <span className="font-mono text-xs text-muted-foreground">{d.sku}</span>
-          {d.from_dc && d.to_dc && (
-            <span className="text-xs text-muted-foreground">
-              {d.from_dc} → {d.to_dc}
+      <div className="flex-1 min-w-0 space-y-1.5">
+        {/* Line 1: action pill + SKU */}
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <ActionPill action={d.action} />
+          <div className="inline-flex items-center gap-1 text-[12px] text-muted-foreground">
+            <Package className="h-3.5 w-3.5" />
+            <span className="font-mono text-foreground/85">{d.sku}</span>
+          </div>
+          {d.sku_desc && (
+            <span className="truncate text-[12px] text-muted-foreground/80">
+              {d.sku_desc}
+            </span>
+          )}
+        </div>
+
+        {/* Line 2: route + quantity */}
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
+          {hasRoute && (
+            <span className="inline-flex items-center gap-1.5">
+              <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                Move
+              </span>
+              <span className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-foreground">
+                {d.from_dc}
+              </span>
+              <ArrowRight className="h-3.5 w-3.5 text-muted-foreground" />
+              <span className="rounded bg-muted/60 px-1.5 py-0.5 font-mono text-[11.5px] font-semibold text-foreground">
+                {d.to_dc}
+              </span>
             </span>
           )}
           {d.qty != null && (
-            <Badge variant="secondary" className="text-[10px]">
-              {fmtNum(d.qty)} u
-            </Badge>
+            <span className="inline-flex items-baseline gap-1 text-foreground">
+              <span className="tabular-nums text-[15px] font-semibold">
+                {fmtNum(d.qty)}
+              </span>
+              <span className="text-[11px] text-muted-foreground">units</span>
+            </span>
           )}
-          <Badge variant="outline" className="text-[10px] capitalize">
-            {d.kind}
-          </Badge>
+          {d.po_number && (
+            <span className="text-[11.5px] text-muted-foreground">
+              PO{" "}
+              <span className="font-mono text-foreground/80">
+                {d.po_number}
+              </span>
+            </span>
+          )}
         </div>
-        <div className="mt-0.5 truncate text-xs text-muted-foreground">
+
+        {/* Line 3: rationale */}
+        <p className="truncate text-[12px] text-muted-foreground">
           {d.one_liner}
-        </div>
+        </p>
       </div>
-      <div className="flex items-center gap-3">
+
+      {/* Right column: savings, risk, confidence, hover actions */}
+      <div className="flex shrink-0 items-center gap-3">
         {savings != null && savings > 0 && (
           <div className="text-right">
-            <div className="text-[10px] uppercase text-muted-foreground">
+            <div className="text-[9.5px] uppercase tracking-wider text-muted-foreground">
               Savings
             </div>
-            <div className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
+            <div className="font-mono text-[14px] font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
               {fmtUsd(savings)}
             </div>
           </div>
@@ -360,7 +429,7 @@ function InboxRow({
           score={d.risk_score}
           weights={d.inputs?.config_weights as Record<string, number>}
         />
-        <Badge variant="outline" className="text-[10px]">
+        <Badge variant="outline" className="text-[10px] capitalize">
           {d.confidence ?? "med"}
         </Badge>
         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition">

@@ -83,7 +83,7 @@ export function AskClient() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Analytics agent"
-        title="Ask Copilot anything"
+        title="Ask Flux anything"
         description="Tier-1 curated tools answer common questions deterministically. The Tier-2 NL→SQL escape hatch is sandboxed to read-only DuckDB queries you can audit before running. Nothing here writes to PoP's ERP."
       />
 
@@ -126,7 +126,7 @@ export function AskClient() {
                 ⌘/Ctrl + Enter to run
               </span>
               <Button size="sm" onClick={() => ask()} disabled={busy}>
-                {busy ? "Thinking…" : "Ask Copilot"}
+                {busy ? "Thinking…" : "Ask Flux"}
               </Button>
             </div>
           </div>

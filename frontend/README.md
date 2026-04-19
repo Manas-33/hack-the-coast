@@ -1,4 +1,4 @@
-# PoP Fulfillment Copilot - Frontend
+# Flux - Frontend
 
 Next.js 16 (App Router) + Tailwind 4 + shadcn/ui + Recharts + Framer Motion.
 

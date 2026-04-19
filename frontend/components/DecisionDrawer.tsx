@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { toast } from "sonner";
+import { GripVertical } from "lucide-react";
 import {
   api,
   fmtNum,
@@ -20,6 +21,12 @@ import { Markdown } from "./Markdown";
 import { RiskScoreBadge } from "./RiskScoreBadge";
 import { SeverityDot } from "./SeverityDot";
 import { CostCards } from "./CostCards";
+import { NumbersView } from "./NumbersView";
+
+const MIN_WIDTH = 420;
+const MAX_WIDTH_VW = 0.95;
+const DEFAULT_WIDTH = 720;
+const STORAGE_KEY = "flux.decisionDrawer.width";
 
 type Props = {
   decision: Decision | null;
@@ -30,6 +37,59 @@ export function DecisionDrawer({ decision, onClose }: Props) {
   const [resp, setResp] = useState<DecisionResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState<"approve" | "reject" | null>(null);
+  const [width, setWidth] = useState<number>(DEFAULT_WIDTH);
+  const draggingRef = useRef(false);
+
+  // Load persisted width on mount.
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const n = Number(raw);
+        if (Number.isFinite(n) && n >= MIN_WIDTH) setWidth(n);
+      }
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  // Drag-to-resize.
+  useEffect(() => {
+    function onMove(e: MouseEvent) {
+      if (!draggingRef.current) return;
+      e.preventDefault();
+      const max = Math.max(MIN_WIDTH, window.innerWidth * MAX_WIDTH_VW);
+      const next = Math.min(
+        max,
+        Math.max(MIN_WIDTH, window.innerWidth - e.clientX),
+      );
+      setWidth(next);
+    }
+    function onUp() {
+      if (!draggingRef.current) return;
+      draggingRef.current = false;
+      document.body.style.cursor = "";
+      document.body.style.userSelect = "";
+      try {
+        localStorage.setItem(STORAGE_KEY, String(Math.round(width)));
+      } catch {
+        /* ignore */
+      }
+    }
+    window.addEventListener("mousemove", onMove);
+    window.addEventListener("mouseup", onUp);
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("mouseup", onUp);
+    };
+  }, [width]);
+
+  const startDrag = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    draggingRef.current = true;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  }, []);
 
   useEffect(() => {
     if (!decision) return;
@@ -84,8 +144,28 @@ export function DecisionDrawer({ decision, onClose }: Props) {
     <Sheet open={!!decision} onOpenChange={(o) => !o && onClose()}>
       <SheetContent
         side="right"
-        className="w-full sm:max-w-2xl flex flex-col gap-0 p-0"
+        className="!w-[var(--drawer-w)] !max-w-none flex flex-col gap-0 p-0"
+        style={
+          {
+            ["--drawer-w" as string]: `${width}px`,
+          } as React.CSSProperties
+        }
       >
+        {/* Resize handle on the left edge */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize decision drawer"
+          onMouseDown={startDrag}
+          onDoubleClick={() => setWidth(DEFAULT_WIDTH)}
+          className="group absolute inset-y-0 left-0 z-30 flex w-2 cursor-col-resize items-center justify-center"
+        >
+          <span className="h-full w-px bg-border/60 transition-colors group-hover:bg-primary/60" />
+          <span className="absolute left-0 top-1/2 -translate-y-1/2 rounded-r-md border border-l-0 border-border/60 bg-card/80 px-0.5 py-1 opacity-0 shadow-sm transition-opacity group-hover:opacity-100">
+            <GripVertical className="h-3.5 w-3.5 text-muted-foreground" />
+          </span>
+        </div>
+
         <AnimatePresence>
           <motion.div
             key={decision.decision_id}
@@ -199,8 +279,10 @@ export function DecisionDrawer({ decision, onClose }: Props) {
                 </TabsContent>
 
                 <TabsContent value="numbers" className="space-y-3">
-                  <DetailJson title="Cost breakdown" obj={cb} />
-                  <DetailJson title="Engine inputs" obj={decision.inputs ?? {}} />
+                  <NumbersView
+                    costBreakdown={cb as Record<string, unknown>}
+                    inputs={decision.inputs ?? null}
+                  />
                 </TabsContent>
 
                 <TabsContent value="trace">
@@ -255,20 +337,3 @@ function KV({ label, value }: { label: string; value: string | number }) {
   );
 }
 
-function DetailJson({ title, obj }: { title: string; obj: unknown }) {
-  if (!obj || (typeof obj === "object" && Object.keys(obj as object).length === 0)) {
-    return (
-      <div className="text-xs text-muted-foreground italic">No {title.toLowerCase()} attached.</div>
-    );
-  }
-  return (
-    <div>
-      <div className="text-xs uppercase tracking-wider text-muted-foreground mb-1">
-        {title}
-      </div>
-      <pre className="rounded bg-background/60 p-3 text-[11px] font-mono overflow-x-auto whitespace-pre-wrap">
-        {JSON.stringify(obj, null, 2)}
-      </pre>
-    </div>
-  );
-}

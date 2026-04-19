@@ -3,7 +3,6 @@ import { Inter, JetBrains_Mono, Space_Grotesk } from "next/font/google";
 import "./globals.css";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Toaster } from "@/components/ui/sonner";
-import { AppShell } from "@/components/AppShell";
 import { ThemeProvider } from "@/components/theme-provider";
 
 const inter = Inter({
@@ -28,7 +27,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PoP Fulfillment Copilot",
+  title: "Flux",
   description:
     "A digital ops manager for Prince of Peace. Recommend, review, confirm.",
 };
@@ -52,7 +51,7 @@ export default function RootLayout({
           disableTransitionOnChange
         >
           <TooltipProvider delay={150}>
-            <AppShell>{children}</AppShell>
+            {children}
             <Toaster richColors position="bottom-right" />
           </TooltipProvider>
         </ThemeProvider>

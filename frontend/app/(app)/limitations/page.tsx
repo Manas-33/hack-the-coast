@@ -43,7 +43,7 @@ export default function LimitationsPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Domain honesty"
-        title={<>What this Copilot is &mdash; and isn&apos;t</>}
+        title={<>What Flux is &mdash; and isn&apos;t</>}
         description={
           <>
             Hackathon judges have heard a hundred &ldquo;AI agent&rdquo; pitches.
@@ -93,7 +93,7 @@ export default function LimitationsPage() {
           </li>
           <li>
             Pilot with one DC and one customer (Walmart or Costco). Compare
-            Copilot&apos;s recommendations vs. ops decisions for 30 days, on
+            Flux&apos;s recommendations vs. ops decisions for 30 days, on
             paper.
           </li>
           <li>

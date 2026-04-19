@@ -6,7 +6,6 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
-  Cell,
   Legend,
   ResponsiveContainer,
   Tooltip as ReTooltip,
@@ -39,19 +38,24 @@ export function RewindClient() {
   }
 
   const a = data.aggregate;
-  const causeRows = data.by_cause_code.map((r) => ({
-    name: `${r.cause_code} · ${r.cause_desc}`,
-    code: r.cause_code,
-    actual: r.actual_usd,
-    copilot: r.preventable_copilot_usd,
-    manual: r.preventable_manual_usd,
-  }));
+  const causeRows = data.by_cause_code
+    .map((r) => ({
+      name: r.cause_code,
+      desc: r.cause_desc,
+      actual: r.actual_usd,
+      copilot: r.preventable_copilot_usd,
+      manual: r.preventable_manual_usd,
+    }))
+    .sort((x, y) => y.copilot - x.copilot);
+  // Dynamic height: each cause-code row gets its own comfortable slot so
+  // bars stay thick and labels never collide.
+  const chartHeight = Math.max(280, causeRows.length * 54 + 40);
 
   return (
     <div className="space-y-6">
       <PageHeader
         eyebrow="2024 backtest"
-        title="Rewind: what would Copilot have done?"
+        title="Rewind: what would Flux have done?"
         description={
           <>
             For every operational chargeback in 2024 we replay the engine 14 days
@@ -76,7 +80,7 @@ export function RewindClient() {
           hint="Filtered to operational causes only (TPR / commercial credits removed)."
         />
         <KpiBadge
-          label="Copilot preventable"
+          label="Flux preventable"
           value={fmtUsd(a.preventable_usd_copilot, { compact: true })}
           accent="green"
           hint="Cause-code weighted prevention from config.yaml."
@@ -92,53 +96,118 @@ export function RewindClient() {
           value={fmtUsd(a.net_pnl_lift_usd, { compact: true })}
           accent="green"
           sub={`Annual exposure ~ ${fmtUsd(a.annual_chargeback_exposure_usd, { compact: true })}`}
-          hint="Copilot prevention - Manual prevention - Additional freight."
+          hint="Flux prevention - Manual prevention - Additional freight."
         />
       </section>
 
       <section className="rounded-xl border border-border/60 bg-card/80 p-4 shadow-sm dark:bg-card/60">
-        <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-          <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-          Preventable by cause code (USD)
+        <div className="mb-1 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-medium">
+            <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+            Preventable by cause code
+          </div>
+          <div className="text-[11px] text-muted-foreground">
+            USD, sorted by Flux prevention
+          </div>
         </div>
-        <div className="h-72">
+        <p className="mb-4 text-[11.5px] text-muted-foreground">
+          Actual chargeback dollars vs. what Flux would have prevented vs. the
+          manual baseline, grouped by the 2024 cause code.
+        </p>
+        <div style={{ height: chartHeight }} className="w-full">
           <ResponsiveContainer>
-            <BarChart data={causeRows} layout="vertical" margin={{ left: 80 }}>
+            <BarChart
+              data={causeRows}
+              layout="vertical"
+              margin={{ top: 8, right: 32, bottom: 8, left: 8 }}
+              barCategoryGap={14}
+              barGap={3}
+            >
               <CartesianGrid
-                strokeDasharray="3 3"
+                horizontal={false}
+                strokeDasharray="2 4"
                 stroke="var(--border)"
-                strokeOpacity={0.6}
+                strokeOpacity={0.55}
               />
               <XAxis
                 type="number"
                 tickFormatter={(v) => fmtUsd(v, { compact: true })}
                 stroke="var(--muted-foreground)"
                 tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                axisLine={false}
+                tickLine={false}
               />
               <YAxis
                 dataKey="name"
                 type="category"
-                width={220}
+                width={96}
                 stroke="var(--muted-foreground)"
-                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                tick={{
+                  fontSize: 12,
+                  fill: "var(--foreground)",
+                  fontWeight: 600,
+                }}
+                axisLine={false}
+                tickLine={false}
               />
               <ReTooltip
-                formatter={(v) => fmtUsd(Number(v))}
+                cursor={{ fill: "var(--muted)", opacity: 0.35 }}
                 contentStyle={{
                   background: "var(--popover)",
                   color: "var(--popover-foreground)",
                   border: "1px solid var(--border)",
-                  borderRadius: 8,
+                  borderRadius: 10,
                   fontSize: 12,
+                  padding: "8px 12px",
+                  boxShadow: "0 10px 30px -15px rgba(0,0,0,0.25)",
                 }}
-                cursor={{ fill: "var(--muted)", opacity: 0.4 }}
+                labelFormatter={(label, payload) => {
+                  const p = payload?.[0]?.payload as
+                    | { desc?: string }
+                    | undefined;
+                  return p?.desc ? `${label} — ${p.desc}` : String(label);
+                }}
+                formatter={(v, name) => [fmtUsd(Number(v)), name as string]}
               />
-              <Legend wrapperStyle={{ fontSize: 12 }} />
-              <Bar dataKey="copilot" name="Copilot" fill="var(--chart-3)" radius={[0, 4, 4, 0]} />
-              <Bar dataKey="manual" name="Manual" fill="var(--chart-2)" radius={[0, 4, 4, 0]} />
-              <Bar dataKey="actual" name="Actual chargeback" fill="var(--chart-4)" radius={[0, 4, 4, 0]} />
+              <Legend
+                wrapperStyle={{ fontSize: 12, paddingTop: 8 }}
+                iconType="circle"
+                iconSize={9}
+              />
+              <Bar
+                dataKey="copilot"
+                name="Flux prevention"
+                fill="var(--chart-3)"
+                radius={[0, 6, 6, 0]}
+                maxBarSize={14}
+              />
+              <Bar
+                dataKey="manual"
+                name="Manual baseline"
+                fill="var(--chart-2)"
+                radius={[0, 6, 6, 0]}
+                maxBarSize={14}
+              />
+              <Bar
+                dataKey="actual"
+                name="Actual chargeback"
+                fill="var(--chart-4)"
+                radius={[0, 6, 6, 0]}
+                maxBarSize={14}
+              />
             </BarChart>
           </ResponsiveContainer>
+        </div>
+        {/* Cause code legend so short codes are self-describing. */}
+        <div className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 border-t border-border/40 pt-3 text-[11px] text-muted-foreground sm:grid-cols-2 lg:grid-cols-3">
+          {causeRows.map((r) => (
+            <div key={r.name} className="flex items-baseline gap-2">
+              <span className="font-mono font-semibold text-foreground/90">
+                {r.name}
+              </span>
+              <span className="truncate">{r.desc}</span>
+            </div>
+          ))}
         </div>
       </section>
 
@@ -181,7 +250,7 @@ export function RewindClient() {
                       {fmtUsd(h.actual_chargeback_usd)}
                     </div>
                     <div className="text-[10px] uppercase mt-1.5 text-muted-foreground">
-                      Copilot saves
+                      Flux saves
                     </div>
                     <div className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
                       {fmtUsd(h.copilot_estimated_savings)}
@@ -192,7 +261,7 @@ export function RewindClient() {
                   <div className="mt-3 grid grid-cols-2 gap-3 text-[11px] text-muted-foreground border-t border-border/40 pt-3">
                     <div>
                       <div className="font-semibold text-foreground">
-                        Copilot would have:
+                        Flux would have:
                       </div>
                       <div>{h.copilot_action}</div>
                       <div className="mt-1.5 font-mono">
