@@ -1,4 +1,5 @@
 import { ShieldAlert, CheckCircle2, AlertTriangle } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 
 const HONEST_ABOUT = [
   {
@@ -40,19 +41,17 @@ const HONEST_ABOUT = [
 export default function LimitationsPage() {
   return (
     <div className="space-y-6">
-      <header>
-        <div className="text-xs uppercase tracking-wider text-muted-foreground">
-          Domain honesty
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          What this Copilot is — and isn&apos;t
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-          Hackathon judges have heard a hundred &ldquo;AI agent&rdquo; pitches.
-          Here is exactly what is real today, what we deliberately scoped out,
-          and the guardrails that make this safe to deploy on a Monday.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Domain honesty"
+        title={<>What this Copilot is &mdash; and isn&apos;t</>}
+        description={
+          <>
+            Hackathon judges have heard a hundred &ldquo;AI agent&rdquo; pitches.
+            Here is exactly what is real today, what we deliberately scoped out,
+            and the guardrails that make this safe to deploy on a Monday.
+          </>
+        }
+      />
 
       <section className="grid gap-4 md:grid-cols-3">
         {HONEST_ABOUT.map((card) => {
@@ -60,16 +59,16 @@ export default function LimitationsPage() {
           return (
             <div
               key={card.title}
-              className="rounded-lg border border-border/60 bg-card/30 p-4 space-y-3"
+              className="rounded-xl border border-border/60 bg-card/80 p-4 space-y-3 shadow-sm dark:bg-card/60"
             >
               <div className="flex items-center gap-2 text-sm font-semibold">
-                <Icon className="h-4 w-4 text-emerald-400" />
+                <Icon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
                 {card.title}
               </div>
               <ul className="space-y-2 text-[12px] text-muted-foreground leading-snug">
                 {card.items.map((item) => (
                   <li key={item} className="flex gap-2">
-                    <span className="text-emerald-500/80">•</span>
+                    <span className="text-emerald-600/80 dark:text-emerald-500/80">•</span>
                     <span>{item}</span>
                   </li>
                 ))}
@@ -79,7 +78,7 @@ export default function LimitationsPage() {
         })}
       </section>
 
-      <section className="rounded-lg border border-border/60 bg-card/20 p-5">
+      <section className="rounded-xl border border-border/60 bg-card/60 p-5 shadow-sm dark:bg-card/40">
         <div className="text-sm font-semibold mb-2">
           Path to Monday — what we ship first if PoP picks us
         </div>

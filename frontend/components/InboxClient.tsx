@@ -18,6 +18,7 @@ import {
   type Severity,
 } from "@/lib/api";
 import { KpiBadge } from "./KpiBadge";
+import { PageHeader } from "./PageHeader";
 import { RiskScoreBadge } from "./RiskScoreBadge";
 import { SeverityDot } from "./SeverityDot";
 import { DecisionDrawer } from "./DecisionDrawer";
@@ -146,16 +147,12 @@ export function InboxClient({
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">
-            Decision queue
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Today&apos;s preventable revenue
-          </h1>
-          <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">
+      <PageHeader
+        eyebrow="Decision queue"
+        title="Today's preventable revenue"
+        description={
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+            <span className="inline-flex items-center gap-1.5">
               <span
                 className={`h-1.5 w-1.5 rounded-full ${
                   agentOk ? "bg-emerald-500" : "bg-amber-500"
@@ -163,26 +160,30 @@ export function InboxClient({
               />
               Agent: {agentOk ? "Vertex AI live" : "offline / cached"}
             </span>
-            <span>· Data freshness: {freshness ?? "unknown"}</span>
-            <span>· As of {inbox?.as_of ?? "—"}</span>
+            <span className="text-muted-foreground/60">·</span>
+            <span>Data freshness: {freshness ?? "unknown"}</span>
+            <span className="text-muted-foreground/60">·</span>
+            <span>As of {inbox?.as_of ?? "—"}</span>
           </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => mutate()}
-            disabled={isValidating}
-          >
-            <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-            Refresh
-          </Button>
-          <Button size="sm" variant="outline" onClick={downloadDailyBrief}>
-            <Download className="mr-1.5 h-3.5 w-3.5" />
-            Export daily brief
-          </Button>
-        </div>
-      </header>
+        }
+        actions={
+          <>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => mutate()}
+              disabled={isValidating}
+            >
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+              Refresh
+            </Button>
+            <Button size="sm" variant="outline" onClick={downloadDailyBrief}>
+              <Download className="mr-1.5 h-3.5 w-3.5" />
+              Export daily brief
+            </Button>
+          </>
+        }
+      />
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiBadge
@@ -259,7 +260,7 @@ export function InboxClient({
         {decisions.length === 0 ? (
           inbox ? (
             <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
-              <Sparkles className="h-6 w-6 text-emerald-500" />
+              <Sparkles className="h-6 w-6 text-emerald-600 dark:text-emerald-400" />
               <div className="text-sm font-medium">Inbox zero</div>
               <p className="text-xs text-muted-foreground max-w-sm">
                 No decisions match the current filter. Open the historical
@@ -350,7 +351,7 @@ function InboxRow({
             <div className="text-[10px] uppercase text-muted-foreground">
               Savings
             </div>
-            <div className="font-mono text-sm text-emerald-400">
+            <div className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
               {fmtUsd(savings)}
             </div>
           </div>

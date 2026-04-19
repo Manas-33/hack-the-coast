@@ -16,6 +16,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { api, fmtNum, fmtUsd, type PatternsResponse } from "@/lib/api";
+import { PageHeader } from "./PageHeader";
 
 const fetcher = <T,>(url: string) => api<T>(url);
 
@@ -53,38 +54,36 @@ export function PatternsClient() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-end justify-between gap-4">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">
-            Chargeback patterns
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Where the money goes
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
+      <PageHeader
+        eyebrow="Chargeback patterns"
+        title="Where the money goes"
+        description={
+          <>
             {fmtNum(data.totals.events)} events ·{" "}
-            <span className="text-foreground">
+            <span className="text-foreground font-medium">
               {fmtUsd(data.totals.total_usd)}
             </span>{" "}
             total under current filters.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 text-xs">
-          <Toggle on={opOnly} setOn={setOpOnly} label="Operational only" />
-          <Toggle on={prevOnly} setOn={setPrevOnly} label="Preventable only" />
-          <select
-            value={since}
-            onChange={(e) => setSince(Number(e.target.value))}
-            className="rounded-md border border-border/60 bg-background px-2 py-1 font-mono text-[11px]"
-          >
-            <option value={90}>last 90d</option>
-            <option value={180}>last 180d</option>
-            <option value={365}>last 365d</option>
-            <option value={540}>last 540d</option>
-            <option value={1095}>last 3y</option>
-          </select>
-        </div>
-      </header>
+          </>
+        }
+        actions={
+          <div className="flex items-center gap-2 text-xs">
+            <Toggle on={opOnly} setOn={setOpOnly} label="Operational only" />
+            <Toggle on={prevOnly} setOn={setPrevOnly} label="Preventable only" />
+            <select
+              value={since}
+              onChange={(e) => setSince(Number(e.target.value))}
+              className="rounded-md border border-border/60 bg-background px-2 py-1 font-mono text-[11px] focus:outline-none focus:ring-1 focus:ring-ring"
+            >
+              <option value={90}>last 90d</option>
+              <option value={180}>last 180d</option>
+              <option value={365}>last 365d</option>
+              <option value={540}>last 540d</option>
+              <option value={1095}>last 3y</option>
+            </select>
+          </div>
+        }
+      />
 
       <section className="grid gap-4 lg:grid-cols-2">
         <Panel title="Top causes (USD)">
@@ -119,23 +118,39 @@ export function PatternsClient() {
           <div className="h-64">
             <ResponsiveContainer>
               <LineChart data={monthly}>
-                <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-                <XAxis dataKey="month" tick={{ fontSize: 11 }} />
-                <YAxis tickFormatter={(v) => fmtUsd(v, { compact: true })} />
+                <CartesianGrid
+                  strokeDasharray="3 3"
+                  stroke="var(--border)"
+                  strokeOpacity={0.6}
+                />
+                <XAxis
+                  dataKey="month"
+                  stroke="var(--muted-foreground)"
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                />
+                <YAxis
+                  tickFormatter={(v) => fmtUsd(v, { compact: true })}
+                  stroke="var(--muted-foreground)"
+                  tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+                />
                 <ReTooltip
                   formatter={(v) => fmtUsd(Number(v))}
                   contentStyle={{
-                    background: "hsl(var(--popover))",
-                    border: "1px solid hsl(var(--border))",
+                    background: "var(--popover)",
+                    color: "var(--popover-foreground)",
+                    border: "1px solid var(--border)",
+                    borderRadius: 8,
                     fontSize: 12,
                   }}
+                  cursor={{ stroke: "var(--muted-foreground)", strokeOpacity: 0.3 }}
                 />
                 <Line
                   type="monotone"
                   dataKey="total_usd"
-                  stroke="#10b981"
-                  strokeWidth={2}
+                  stroke="var(--chart-1)"
+                  strokeWidth={2.25}
                   dot={false}
+                  activeDot={{ r: 4, fill: "var(--chart-1)" }}
                 />
               </LineChart>
             </ResponsiveContainer>
@@ -165,10 +180,10 @@ function Toggle({
   return (
     <button
       onClick={() => setOn(!on)}
-      className={`rounded-md border px-2.5 py-1 ${
+      className={`rounded-md border px-2.5 py-1 transition-colors ${
         on
-          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-400"
-          : "border-border/50 text-muted-foreground hover:text-foreground"
+          ? "border-primary/40 bg-primary/10 text-primary"
+          : "border-border/60 text-muted-foreground hover:text-foreground hover:bg-muted/40"
       }`}
     >
       {label}
@@ -178,8 +193,8 @@ function Toggle({
 
 function Panel({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <div className="rounded-lg border border-border/60 bg-card/30 p-4">
-      <div className="text-sm font-medium mb-3">{title}</div>
+    <div className="rounded-xl border border-border/60 bg-card/80 p-4 shadow-sm dark:bg-card/60">
+      <div className="mb-3 text-sm font-medium">{title}</div>
       {children}
     </div>
   );
@@ -194,9 +209,24 @@ function BarPanel({
     <div className="h-64">
       <ResponsiveContainer>
         <BarChart data={data} layout="vertical" margin={{ left: 60 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-          <XAxis type="number" tickFormatter={(v) => fmtUsd(v, { compact: true })} />
-          <YAxis dataKey="name" type="category" width={140} tick={{ fontSize: 11 }} />
+          <CartesianGrid
+            strokeDasharray="3 3"
+            stroke="var(--border)"
+            strokeOpacity={0.6}
+          />
+          <XAxis
+            type="number"
+            tickFormatter={(v) => fmtUsd(v, { compact: true })}
+            stroke="var(--muted-foreground)"
+            tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+          />
+          <YAxis
+            dataKey="name"
+            type="category"
+            width={140}
+            stroke="var(--muted-foreground)"
+            tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+          />
           <ReTooltip
             formatter={(v) => fmtUsd(Number(v))}
             labelFormatter={(_, payload) =>
@@ -204,12 +234,15 @@ function BarPanel({
               (payload?.[0]?.payload as { name: string })?.name
             }
             contentStyle={{
-              background: "hsl(var(--popover))",
-              border: "1px solid hsl(var(--border))",
+              background: "var(--popover)",
+              color: "var(--popover-foreground)",
+              border: "1px solid var(--border)",
+              borderRadius: 8,
               fontSize: 12,
             }}
+            cursor={{ fill: "var(--muted)", opacity: 0.4 }}
           />
-          <Bar dataKey="value" fill="#3b82f6" />
+          <Bar dataKey="value" fill="var(--chart-1)" radius={[0, 4, 4, 0]} />
         </BarChart>
       </ResponsiveContainer>
     </div>
@@ -249,13 +282,17 @@ function Heatmap({
             {causes.map((c) => {
               const v = map.get(`${dc}::${c}`) ?? 0;
               const intensity = max > 0 ? v / max : 0;
+              const pct = Math.round((0.08 + intensity * 0.55) * 100);
               return (
                 <td
                   key={c}
-                  className="rounded px-2 py-1 text-right font-mono tabular-nums"
+                  className="rounded-md px-2 py-1 text-right font-mono tabular-nums"
                   style={{
-                    background: `rgba(16,185,129,${0.05 + intensity * 0.4})`,
-                    color: intensity > 0.4 ? "white" : "rgb(180,180,180)",
+                    background: `color-mix(in oklch, var(--chart-3) ${pct}%, transparent)`,
+                    color:
+                      intensity > 0.45
+                        ? "var(--primary-foreground)"
+                        : "var(--foreground)",
                   }}
                   title={`${dc} · ${c} · ${fmtUsd(v)}`}
                 >

@@ -9,6 +9,8 @@ import { toast } from "sonner";
 import { Sparkles, Database, Terminal } from "lucide-react";
 import { api, fmtNum, type AskResponse, type SqlResponse } from "@/lib/api";
 import { AgentTrace } from "./AgentTrace";
+import { Markdown } from "./Markdown";
+import { PageHeader } from "./PageHeader";
 
 const fetcher = <T,>(url: string) => api<T>(url);
 
@@ -79,26 +81,18 @@ export function AskClient() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <div className="text-xs uppercase tracking-wider text-muted-foreground">
-          Analytics agent
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          Ask Copilot anything
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1 max-w-2xl">
-          Tier-1 curated tools answer common questions deterministically. The
-          Tier-2 NL→SQL escape hatch is sandboxed to read-only DuckDB queries
-          you can audit before running. Nothing here writes to PoP&apos;s ERP.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Analytics agent"
+        title="Ask Copilot anything"
+        description="Tier-1 curated tools answer common questions deterministically. The Tier-2 NL→SQL escape hatch is sandboxed to read-only DuckDB queries you can audit before running. Nothing here writes to PoP's ERP."
+      />
 
-      <div className="flex items-center gap-1 text-sm">
+      <div className="inline-flex items-center gap-1 rounded-lg border border-border/60 bg-card/60 p-1 text-sm dark:bg-card/40">
         <button
           onClick={() => setTab("natural")}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 ${
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
             tab === "natural"
-              ? "bg-primary/10 text-primary"
+              ? "bg-primary text-primary-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -107,9 +101,9 @@ export function AskClient() {
         </button>
         <button
           onClick={() => setTab("sql")}
-          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 ${
+          className={`flex items-center gap-1.5 rounded-md px-3 py-1.5 transition-colors ${
             tab === "sql"
-              ? "bg-primary/10 text-primary"
+              ? "bg-primary text-primary-foreground shadow-sm"
               : "text-muted-foreground hover:text-foreground"
           }`}
         >
@@ -152,8 +146,8 @@ export function AskClient() {
           )}
 
           {askResp && (
-            <div className="rounded-lg border border-border/60 bg-card/30 p-4 space-y-3">
-              <div className="flex items-center gap-2">
+            <div className="rounded-xl border border-border/60 bg-card/80 p-5 shadow-sm space-y-4 dark:bg-card/60">
+              <div className="flex flex-wrap items-center gap-2">
                 <Badge variant="outline" className="text-[10px]">
                   {askResp.source}
                 </Badge>
@@ -164,12 +158,18 @@ export function AskClient() {
                   {askResp.tool_trace.length} tool calls
                 </Badge>
               </div>
-              <div className="text-sm font-semibold">{askResp.recommendation}</div>
-              <p className="text-sm text-muted-foreground leading-snug whitespace-pre-wrap">
-                {askResp.rationale}
-              </p>
-              <div className="border-t border-border/40 pt-3">
-                <div className="text-[11px] uppercase tracking-wider text-muted-foreground mb-2">
+              {askResp.recommendation && (
+                <Markdown className="text-[15px] font-semibold leading-snug [&_p]:mb-0 [&_p]:text-foreground [&_p]:font-semibold">
+                  {askResp.recommendation}
+                </Markdown>
+              )}
+              {askResp.rationale && (
+                <Markdown className="text-sm text-foreground/85">
+                  {askResp.rationale}
+                </Markdown>
+              )}
+              <div className="border-t border-border/50 pt-3">
+                <div className="mb-2 text-[11px] uppercase tracking-wider text-muted-foreground">
                   Tool trace
                 </div>
                 <AgentTrace steps={askResp.tool_trace} />
@@ -223,7 +223,7 @@ export function AskClient() {
 function SqlResultPanel({ resp }: { resp: SqlResponse }) {
   if (resp.error) {
     return (
-      <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-[12px] font-mono text-red-300">
+      <div className="rounded-lg border border-red-500/40 bg-red-500/10 p-4 text-[12px] font-mono text-red-700 dark:text-red-300">
         {resp.error}
       </div>
     );

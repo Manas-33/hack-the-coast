@@ -10,6 +10,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { api, fmtNum, fmtPct, fmtUsd, type OtifResponse } from "@/lib/api";
+import { PageHeader } from "./PageHeader";
 
 const fetcher = <T,>(url: string) => api<T>(url);
 
@@ -24,31 +25,27 @@ export function OtifClient() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-end justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">
-            On time, in full
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Customer OTIF tracker
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Lookback: last {data.lookback_days} days · {sorted.length} customers
-          </p>
-        </div>
-        <select
-          value={days}
-          onChange={(e) => setDays(Number(e.target.value))}
-          className="rounded-md border border-border/60 bg-background px-2 py-1 font-mono text-[11px]"
-        >
-          <option value={30}>30d</option>
-          <option value={90}>90d</option>
-          <option value={180}>180d</option>
-          <option value={365}>365d</option>
-        </select>
-      </header>
+      <PageHeader
+        eyebrow="On time, in full"
+        title="Customer OTIF tracker"
+        description={
+          <>Lookback: last {data.lookback_days} days · {sorted.length} customers</>
+        }
+        actions={
+          <select
+            value={days}
+            onChange={(e) => setDays(Number(e.target.value))}
+            className="rounded-md border border-border/60 bg-background px-2 py-1 font-mono text-[11px] focus:outline-none focus:ring-1 focus:ring-ring"
+          >
+            <option value={30}>30d</option>
+            <option value={90}>90d</option>
+            <option value={180}>180d</option>
+            <option value={365}>365d</option>
+          </select>
+        }
+      />
 
-      <div className="rounded-lg border border-border/60 bg-card/30 overflow-hidden">
+      <div className="overflow-hidden rounded-xl border border-border/60 bg-card/80 shadow-sm dark:bg-card/60">
         <table className="w-full text-[12px]">
           <thead className="bg-muted/30 text-muted-foreground">
             <tr className="text-left">
@@ -99,10 +96,10 @@ export function OtifClient() {
               const gap = c.gap_to_threshold;
               const tone =
                 gap < 0
-                  ? "text-red-400"
+                  ? "text-red-600 dark:text-red-400"
                   : gap < 0.02
-                  ? "text-amber-400"
-                  : "text-emerald-400";
+                  ? "text-amber-600 dark:text-amber-400"
+                  : "text-emerald-600 dark:text-emerald-400";
               return (
                 <tr key={c.customer_key} className="hover:bg-muted/20">
                   <td className="px-3 py-2 font-medium">

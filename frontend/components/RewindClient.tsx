@@ -18,6 +18,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Sparkles, Rewind as RewindIcon } from "lucide-react";
 import { api, fmtNum, fmtUsd, type RewindResponse } from "@/lib/api";
 import { KpiBadge } from "./KpiBadge";
+import { PageHeader } from "./PageHeader";
 
 const fetcher = <T,>(url: string) => api<T>(url);
 
@@ -48,26 +49,24 @@ export function RewindClient() {
 
   return (
     <div className="space-y-6">
-      <header className="flex items-end justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wider text-muted-foreground">
-            2024 backtest
-          </div>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Rewind: what would Copilot have done?
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1 max-w-xl">
+      <PageHeader
+        eyebrow="2024 backtest"
+        title="Rewind: what would Copilot have done?"
+        description={
+          <>
             For every operational chargeback in 2024 we replay the engine 14 days
             before doc_date and compare its action vs. the manual baseline.
             Numbers are anchored to actual chargeback dollars; preventability is
-            cause-code weighted from <code>config.yaml</code>.
-          </p>
-        </div>
-        <div className="text-right text-[11px] text-muted-foreground font-mono">
-          <div>config: {data.config_hash}</div>
-          <div>ran: {new Date(data.ran_at).toLocaleString()}</div>
-        </div>
-      </header>
+            cause-code weighted from <code className="font-mono text-[12px]">config.yaml</code>.
+          </>
+        }
+        actions={
+          <div className="text-right text-[11px] font-mono text-muted-foreground">
+            <div>config: {data.config_hash}</div>
+            <div>ran: {new Date(data.ran_at).toLocaleString()}</div>
+          </div>
+        }
+      />
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiBadge
@@ -97,29 +96,47 @@ export function RewindClient() {
         />
       </section>
 
-      <section className="rounded-lg border border-border/60 bg-card/30 p-4">
+      <section className="rounded-xl border border-border/60 bg-card/80 p-4 shadow-sm dark:bg-card/60">
         <div className="mb-3 flex items-center gap-2 text-sm font-medium">
-          <Sparkles className="h-4 w-4 text-emerald-400" />
+          <Sparkles className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           Preventable by cause code (USD)
         </div>
         <div className="h-72">
           <ResponsiveContainer>
             <BarChart data={causeRows} layout="vertical" margin={{ left: 80 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.05)" />
-              <XAxis type="number" tickFormatter={(v) => fmtUsd(v, { compact: true })} />
-              <YAxis dataKey="name" type="category" width={220} tick={{ fontSize: 11 }} />
+              <CartesianGrid
+                strokeDasharray="3 3"
+                stroke="var(--border)"
+                strokeOpacity={0.6}
+              />
+              <XAxis
+                type="number"
+                tickFormatter={(v) => fmtUsd(v, { compact: true })}
+                stroke="var(--muted-foreground)"
+                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              />
+              <YAxis
+                dataKey="name"
+                type="category"
+                width={220}
+                stroke="var(--muted-foreground)"
+                tick={{ fontSize: 11, fill: "var(--muted-foreground)" }}
+              />
               <ReTooltip
                 formatter={(v) => fmtUsd(Number(v))}
                 contentStyle={{
-                  background: "hsl(var(--popover))",
-                  border: "1px solid hsl(var(--border))",
+                  background: "var(--popover)",
+                  color: "var(--popover-foreground)",
+                  border: "1px solid var(--border)",
+                  borderRadius: 8,
                   fontSize: 12,
                 }}
+                cursor={{ fill: "var(--muted)", opacity: 0.4 }}
               />
-              <Legend />
-              <Bar dataKey="copilot" name="Copilot" fill="#10b981" />
-              <Bar dataKey="manual" name="Manual" fill="#f59e0b" />
-              <Bar dataKey="actual" name="Actual chargeback" fill="#475569" />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              <Bar dataKey="copilot" name="Copilot" fill="var(--chart-3)" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="manual" name="Manual" fill="var(--chart-2)" radius={[0, 4, 4, 0]} />
+              <Bar dataKey="actual" name="Actual chargeback" fill="var(--chart-4)" radius={[0, 4, 4, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -127,7 +144,7 @@ export function RewindClient() {
 
       <section className="space-y-3">
         <div className="flex items-center gap-2 text-sm font-medium">
-          <RewindIcon className="h-4 w-4 text-emerald-400" />
+          <RewindIcon className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           Hero counterfactuals
           <Badge variant="outline" className="text-[10px]">
             top {data.hero_cards.length}
@@ -139,7 +156,7 @@ export function RewindClient() {
             return (
               <li
                 key={h.chargeback_id}
-                className="rounded-lg border border-border/60 bg-card/30 p-4 hover:bg-card/40 transition cursor-pointer"
+                className="rounded-xl border border-border/60 bg-card/80 p-4 shadow-sm transition hover:border-border hover:shadow-md cursor-pointer dark:bg-card/60 dark:hover:bg-card/80"
                 onClick={() =>
                   setActiveHero(open ? null : h.chargeback_id)
                 }
@@ -166,7 +183,7 @@ export function RewindClient() {
                     <div className="text-[10px] uppercase mt-1.5 text-muted-foreground">
                       Copilot saves
                     </div>
-                    <div className="font-mono text-sm text-emerald-400">
+                    <div className="font-mono text-sm text-emerald-600 dark:text-emerald-400">
                       {fmtUsd(h.copilot_estimated_savings)}
                     </div>
                   </div>

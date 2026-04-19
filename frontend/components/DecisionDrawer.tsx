@@ -16,6 +16,7 @@ import {
   type DecisionResponse,
 } from "@/lib/api";
 import { AgentTrace } from "./AgentTrace";
+import { Markdown } from "./Markdown";
 import { RiskScoreBadge } from "./RiskScoreBadge";
 import { SeverityDot } from "./SeverityDot";
 import { CostCards } from "./CostCards";
@@ -137,13 +138,19 @@ export function DecisionDrawer({ decision, onClose }: Props) {
                     <Skeleton className="h-32 w-full" />
                   ) : (
                     <div className="space-y-4">
-                      <div className="rounded-lg border border-border/60 bg-card/40 p-4">
-                        <div className="text-sm font-semibold leading-tight">
-                          {resp.agent.recommendation}
-                        </div>
-                        <p className="text-sm text-muted-foreground mt-2 leading-snug">
-                          {resp.agent.rationale}
-                        </p>
+                      <div className="rounded-xl border border-border/60 bg-card/60 p-4 shadow-sm dark:bg-card/40">
+                        {resp.agent.recommendation && (
+                          <Markdown className="text-[15px] font-semibold leading-snug [&_p]:mb-0 [&_p]:text-foreground [&_p]:font-semibold">
+                            {resp.agent.recommendation}
+                          </Markdown>
+                        )}
+                        {resp.agent.rationale && (
+                          <div className="mt-2">
+                            <Markdown className="text-sm text-foreground/85">
+                              {resp.agent.rationale}
+                            </Markdown>
+                          </div>
+                        )}
                         <div className="mt-3 flex items-center gap-2 text-[11px] text-muted-foreground">
                           <Badge variant="outline" className="text-[10px]">
                             {resp.agent.source}
@@ -225,7 +232,7 @@ export function DecisionDrawer({ decision, onClose }: Props) {
               </Button>
               <span className="ml-auto text-xs text-muted-foreground">
                 Expected savings:{" "}
-                <span className="text-emerald-400 font-mono">
+                <span className="font-mono text-emerald-600 dark:text-emerald-400">
                   {fmtUsd(cb.savings)}
                 </span>
               </span>

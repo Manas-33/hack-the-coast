@@ -9,9 +9,11 @@ export function RiskScoreBadge({
 }) {
   const s = score ?? 0;
   const color =
-    s >= 0.7 ? "bg-red-500/15 text-red-400 border-red-500/30"
-    : s >= 0.4 ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
-    : "bg-emerald-500/15 text-emerald-400 border-emerald-500/30";
+    s >= 0.7
+      ? "bg-red-500/10 text-red-700 border-red-500/30 dark:bg-red-500/15 dark:text-red-300"
+      : s >= 0.4
+      ? "bg-amber-500/10 text-amber-700 border-amber-500/30 dark:bg-amber-500/15 dark:text-amber-300"
+      : "bg-emerald-500/10 text-emerald-700 border-emerald-500/30 dark:bg-emerald-500/15 dark:text-emerald-300";
   return (
     <Tooltip>
       <TooltipTrigger

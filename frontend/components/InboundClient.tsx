@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Truck } from "lucide-react";
 import { api, fmtNum, type InboundResponse, type Reroute } from "@/lib/api";
+import { PageHeader } from "./PageHeader";
 
 const fetcher = <T,>(url: string) => api<T>(url);
 
@@ -48,25 +49,23 @@ export function InboundClient() {
 
   return (
     <div className="space-y-6">
-      <header>
-        <div className="text-xs uppercase tracking-wider text-muted-foreground">
-          Inbound visibility
-        </div>
-        <h1 className="text-2xl font-semibold tracking-tight">
-          POs in flight & reroutes
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {fmtNum(data.open_pos.length)} open POs ·{" "}
-          {fmtNum(data.reroute_recommendations.length)} reroute recommendations.
-        </p>
-      </header>
+      <PageHeader
+        eyebrow="Inbound visibility"
+        title="POs in flight & reroutes"
+        description={
+          <>
+            {fmtNum(data.open_pos.length)} open POs ·{" "}
+            {fmtNum(data.reroute_recommendations.length)} reroute recommendations.
+          </>
+        }
+      />
 
       <section>
         <div className="mb-2 flex items-center gap-2 text-sm font-medium">
-          <Truck className="h-4 w-4 text-emerald-400" />
+          <Truck className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
           Reroute recommendations
         </div>
-        <div className="rounded-lg border border-border/60 bg-card/30 overflow-hidden">
+        <div className="overflow-hidden rounded-xl border border-border/60 bg-card/80 shadow-sm dark:bg-card/60">
           <table className="w-full text-[12px]">
             <thead className="bg-muted/30 text-muted-foreground">
               <tr className="text-left">
@@ -127,7 +126,7 @@ export function InboundClient() {
         <div className="mb-2 flex items-center gap-2 text-sm font-medium">
           Open purchase orders
         </div>
-        <div className="rounded-lg border border-border/60 bg-card/30 overflow-hidden">
+        <div className="overflow-hidden rounded-xl border border-border/60 bg-card/80 shadow-sm dark:bg-card/60">
           <table className="w-full text-[12px]">
             <thead className="bg-muted/30 text-muted-foreground">
               <tr className="text-left">

@@ -21,15 +21,15 @@ export function CostCards({
 function Card({ title, value, tone }: { title: string; value: string; tone: string }) {
   const cls =
     tone === "green"
-      ? "border-emerald-500/30 bg-emerald-500/5"
+      ? "border-emerald-500/30 bg-emerald-500/[0.06]"
       : tone === "amber"
-      ? "border-amber-500/30 bg-amber-500/5"
-      : "border-border/60 bg-card/40";
+      ? "border-amber-500/30 bg-amber-500/[0.06]"
+      : "border-border/60 bg-card/60 dark:bg-card/40";
   const valCls =
     tone === "green"
-      ? "text-emerald-400"
+      ? "text-emerald-600 dark:text-emerald-400"
       : tone === "amber"
-      ? "text-amber-400"
+      ? "text-amber-600 dark:text-amber-400"
       : "text-foreground";
   return (
     <div className={`rounded-lg border px-3 py-2.5 ${cls}`}>

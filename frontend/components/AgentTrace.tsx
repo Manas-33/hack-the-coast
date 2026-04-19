@@ -36,7 +36,7 @@ function Step({ step, idx }: { step: ToolStep; idx: number }) {
         ) : (
           <ChevronRight className="h-3.5 w-3.5 mt-[2px] text-muted-foreground" />
         )}
-        <Wrench className="h-3.5 w-3.5 mt-[2px] text-emerald-400" />
+        <Wrench className="h-3.5 w-3.5 mt-[2px] text-emerald-600 dark:text-emerald-400" />
         <span className="font-semibold">{step.name}</span>
         <span className="text-muted-foreground">
           ({summariseArgs(step.args)})
