@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import duckdb
 
-from app.config import get_settings
+from app.config import get_calibration, get_settings
 
 
 @dataclass
@@ -38,8 +38,19 @@ def detect_hidden_inventory(
     own = con is None
     con = con or _connect()
     try:
+        # Prefer the SKU's most recent PO unit cost; when a SKU has no
+        # PO history, fall back to the calibrator's global median unit
+        # cost (derived from scripts/calibrate.py) rather than a
+        # hardcoded $5 placeholder. Falls back again to $5 only if
+        # calibration hasn't been run yet.
+        cal = get_calibration()
+        unit_cost_fallback = (
+            float(cal.unit_cost_fallback_usd)
+            if cal.unit_cost_fallback_usd is not None
+            else 5.0
+        )
         df = con.execute(
-            """
+            f"""
             WITH last_unit_cost AS (
                 SELECT sku, max(unit_cost) AS unit_cost
                 FROM po_history
@@ -55,7 +66,7 @@ def detect_hidden_inventory(
                 CASE WHEN inv.on_hand > 0
                      THEN (inv.on_hand - inv.available) / inv.on_hand
                      ELSE 0 END AS holds_pct,
-                coalesce(uc.unit_cost, 5.0) AS unit_cost
+                coalesce(uc.unit_cost, {unit_cost_fallback}) AS unit_cost
             FROM inventory_snapshot inv
             LEFT JOIN last_unit_cost uc ON uc.sku = inv.sku
             WHERE inv.dc IN ('SF','NJ','LA')

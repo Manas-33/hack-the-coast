@@ -16,6 +16,7 @@ import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sparkles, Rewind as RewindIcon } from "lucide-react";
 import { api, fmtNum, fmtUsd, type RewindResponse } from "@/lib/api";
+import { CalibrationBanner } from "./CalibrationBanner";
 import { KpiBadge } from "./KpiBadge";
 import { PageHeader } from "./PageHeader";
 
@@ -71,6 +72,8 @@ export function RewindClient() {
           </div>
         }
       />
+
+      <CalibrationBanner />
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiBadge

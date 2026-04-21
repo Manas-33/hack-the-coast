@@ -17,7 +17,7 @@ from typing import Any
 
 import duckdb
 
-from app.config import get_cost_model_config, get_settings
+from app.config import get_calibration, get_cost_model_config, get_settings
 from app.engine.cost_model import evaluate_transfer_vs_wait
 from app.engine.demand import demand_rate
 from app.ingest.hygiene import (
@@ -139,6 +139,32 @@ def _orders_in_window(con: duckdb.DuckDBPyConnection, sku: str, dc: str, days: i
     return float((r or [0])[0] or 0)
 
 
+def _top_customer_at_dc(
+    con: duckdb.DuckDBPyConnection, sku: str, dc: str, days: int = 14
+) -> str | None:
+    """Customer with the largest recent revenue for (sku, dc).
+
+    Used to attach a real customer's OTIF profile (revenue, score,
+    threshold) to the wait-cost math instead of a generic placeholder.
+    Returns None if no invoice lines exist in the window.
+    """
+    r = con.execute(
+        f"""
+        SELECT customer_id
+        FROM sales
+        WHERE sku = ? AND dc = ?
+          AND customer_id IS NOT NULL
+          AND doc_date >= CURRENT_DATE - INTERVAL '{days}' DAY
+          AND upper(sop_type) IN ('INVOICE', 'INVOICES', 'INV')
+        GROUP BY customer_id
+        ORDER BY sum(coalesce(ext_price, 0)) DESC
+        LIMIT 1
+        """,
+        [sku, dc],
+    ).fetchone()
+    return str(r[0]) if r and r[0] else None
+
+
 def _history_chargebacks(con: duckdb.DuckDBPyConnection, sku_desc: str | None) -> float:
     """Operational chargebacks tied to this product family in the last year."""
     if not sku_desc:
@@ -164,6 +190,7 @@ def detect_imbalances(
     """Find (sku, dc_pair) imbalances and build Decision rows."""
     schema = load_schema()
     cfg = get_cost_model_config()
+    cal = get_calibration()
     own = con is None
     con = con or _connect()
     try:
@@ -257,17 +284,36 @@ def detect_imbalances(
 
                     orders_open = _orders_in_window(con, sku, h["dc"], days=14)
                     miss_prob = max(0.5, min(0.95, 1.0 - (h["dos"] or 0) / 14.0))
+
+                    # Resolve a real customer for the wait-cost math:
+                    # top recent invoice customer at this (sku, dc),
+                    # looked up in the calibrated profile index. Falls
+                    # back to the global-median profile the calibrator
+                    # computed from all customers so the numbers still
+                    # scale with PoP's real book of business.
+                    top_cid = _top_customer_at_dc(con, sku, h["dc"], days=14)
+                    profile = cal.profile_for(top_cid)
+                    customer_score_pct = (
+                        float(profile.get("otif_score", 0.92)) * 100.0
+                    )
+                    customer_threshold_pct = (
+                        float(profile.get("otif_threshold", 0.95)) * 100.0
+                    )
+                    annual_customer_revenue = float(
+                        profile.get("annual_revenue_usd", 500_000.0)
+                    )
+
                     cb = evaluate_transfer_vs_wait(
                         units=units_to_move,
                         units_per_pallet=units_per_pallet,
                         from_dc=src["dc"],
                         to_dc=h["dc"],
                         cause_codes=["CRED02", "CRED15"],
-                        customer=None,
+                        customer=top_cid,
                         miss_probability=miss_prob,
-                        customer_score=92.0,
-                        customer_threshold=95.0,
-                        annual_customer_revenue=500_000.0,
+                        customer_score=customer_score_pct,
+                        customer_threshold=customer_threshold_pct,
+                        annual_customer_revenue=annual_customer_revenue,
                         in_window_already=False,
                         con=con,
                     )
@@ -318,6 +364,17 @@ def detect_imbalances(
                                 "orders_in_window_14d": orders_open,
                                 "miss_probability": miss_prob,
                                 "config_weights": cfg.risk_score_weights,
+                                "customer_profile": {
+                                    "customer_id": top_cid,
+                                    "source": "calibrated"
+                                    if top_cid and top_cid in cal.customer_profiles
+                                    else "global_median",
+                                    "annual_revenue_usd": annual_customer_revenue,
+                                    "otif_score_pct": round(customer_score_pct, 2),
+                                    "otif_threshold_pct": round(
+                                        customer_threshold_pct, 2
+                                    ),
+                                },
                             },
                         )
                     )

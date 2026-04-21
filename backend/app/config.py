@@ -1,15 +1,21 @@
 """Application configuration.
 
-Two layers:
+Three layers, applied in order:
 
 1. Runtime/env settings (paths, ports, model name) are loaded from `.env`
    via `Settings`.
 2. Decision-engine cost-model parameters live in `config.yaml` so we can
    tune the backtest live without code edits. They are loaded via
    `CostModelConfig.load()`.
+3. `state/calibrated.json` — written by `scripts/calibrate.py` — overlays
+   data-derived values (penalty-per-cause averages, annual exposure,
+   unit-cost fallback, per-customer revenue + OTIF) on top of the yaml
+   defaults. When present it takes precedence; when absent the yaml
+   policy values hold.
 """
 from __future__ import annotations
 
+import json
 import os
 from functools import lru_cache
 from pathlib import Path
@@ -187,10 +193,101 @@ class CostModelConfig(BaseModel):
     @classmethod
     def load(cls, path: Path | None = None) -> "CostModelConfig":
         path = path or (BACKEND_ROOT / "config.yaml")
-        if not path.exists():
-            return cls()
-        data: dict[str, Any] = yaml.safe_load(path.read_text()) or {}
+        data: dict[str, Any] = {}
+        if path.exists():
+            data = yaml.safe_load(path.read_text()) or {}
+
+        # Overlay calibrated (data-derived) values on top of the yaml
+        # defaults. Only the fields the calibrator actually computes are
+        # overridden; the rest (OTIF thresholds, risk weights, freight
+        # multipliers) stay as yaml policy.
+        cal = _load_calibration_payload()
+        if cal:
+            penalty_cal = cal.get("penalty_avg_by_cause") or {}
+            if penalty_cal:
+                # Merge: calibration wins per-key, yaml fills gaps.
+                merged = dict(data.get("penalty_avg_by_cause") or {})
+                merged.update(penalty_cal)
+                data["penalty_avg_by_cause"] = merged
+            if cal.get("window_penalty") is not None:
+                data["window_penalty"] = float(cal["window_penalty"])
+            prev_cal = cal.get("cause_preventability") or {}
+            if prev_cal:
+                merged_prev = dict(data.get("cause_preventability") or {})
+                for cause, info in prev_cal.items():
+                    if not isinstance(info, dict):
+                        continue
+                    existing = dict(merged_prev.get(cause, {}))
+                    # Preserve yaml label when calibrator couldn't
+                    # resolve a descriptive one (sometimes cause_desc
+                    # is blank in the raw data).
+                    label = info.get("label") or existing.get("label") or cause
+                    merged_prev[cause] = {
+                        "copilot": float(info.get("copilot", 0.0)),
+                        "manual": float(info.get("manual", 0.0)),
+                        "label": label,
+                    }
+                data["cause_preventability"] = merged_prev
+
         return cls(**data)
+
+
+class Calibration(BaseModel):
+    """Payload of data-derived values from `scripts/calibrate.py`."""
+
+    generated_at: str = ""
+    rows_scanned: dict[str, int] = Field(default_factory=dict)
+    penalty_avg_by_cause: dict[str, float] = Field(default_factory=dict)
+    window_penalty: float | None = None
+    unit_cost_fallback_usd: float | None = None
+    annual_chargeback_exposure_usd: float | None = None
+    customer_profiles: dict[str, dict[str, float]] = Field(default_factory=dict)
+    global_customer_profile: dict[str, float] = Field(default_factory=dict)
+    cause_preventability: dict[str, dict[str, Any]] = Field(default_factory=dict)
+
+    def profile_for(self, customer_id: str | None) -> dict[str, float]:
+        """Return the best-available customer profile.
+
+        Falls back to the global median profile when the customer isn't
+        in the calibration index, so downstream cost-model math always
+        has well-defined inputs.
+        """
+        if customer_id and customer_id in self.customer_profiles:
+            return self.customer_profiles[customer_id]
+        return dict(self.global_customer_profile)
+
+
+def _calibration_path() -> Path:
+    """Resolve the state/calibrated.json path using runtime settings."""
+    s = get_settings()
+    return s.resolve(s.state_dir) / "calibrated.json"
+
+
+def _load_calibration_payload() -> dict[str, Any] | None:
+    path = _calibration_path()
+    if not path.exists():
+        return None
+    try:
+        return json.loads(path.read_text())
+    except (OSError, ValueError):
+        return None
+
+
+@lru_cache(maxsize=1)
+def get_calibration() -> Calibration:
+    """Return the on-disk calibration payload, or an empty Calibration.
+
+    Keep this cached — it's hit on every decision drawer and backtest.
+    Re-run `python -m scripts.calibrate` + restart the backend to
+    refresh.
+    """
+    payload = _load_calibration_payload()
+    if not payload:
+        return Calibration()
+    try:
+        return Calibration(**payload)
+    except Exception:  # noqa: BLE001
+        return Calibration()
 
 
 @lru_cache(maxsize=1)

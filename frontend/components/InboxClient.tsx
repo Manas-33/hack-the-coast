@@ -195,7 +195,7 @@ export function InboxClient({
 
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <KpiBadge
-          label="Annual preventable revenue"
+          label="Annual preventable loss"
           value={fmtUsd(kpis?.preventable_lift_usd, { compact: true })}
           accent="green"
           hint="Annualised net P&L lift from a 2024 backtest: chargebacks Flux would have prevented (cause-code weighted) minus the manual baseline minus added freight."

@@ -26,7 +26,7 @@ from typing import Any
 
 import duckdb
 
-from app.config import get_cost_model_config, get_settings
+from app.config import get_calibration, get_cost_model_config, get_settings
 from app.engine.cost_model import (
     expected_chargeback,
     transfer_cost as compute_transfer_cost,
@@ -293,6 +293,17 @@ def run_backtest(
                 }
             )
 
+        # Annualised exposure: prefer the calibrator's trailing-year
+        # total (computed by scripts/calibrate.py from the chargebacks
+        # table). If calibration hasn't been run, annualise this run's
+        # scanned window so the number is never a hardcoded constant.
+        cal = get_calibration()
+        if cal.annual_chargeback_exposure_usd is not None:
+            annual_exposure = float(cal.annual_chargeback_exposure_usd)
+        else:
+            scanned_days = max((until - since).days, 1)
+            annual_exposure = round(actual_total * 365.0 / scanned_days, 2)
+
         summary = BacktestSummary(
             config_hash=h,
             events_replayed=len(events),
@@ -301,7 +312,7 @@ def run_backtest(
             preventable_usd_manual=round(prev_manual, 2),
             additional_freight_usd=round(freight, 2),
             net_pnl_lift_usd=round(prev_copilot - prev_manual - freight, 2),
-            annual_chargeback_exposure_usd=700_000.0,
+            annual_chargeback_exposure_usd=annual_exposure,
             by_cause_code=by_cause,
             hero_cards=hero_cards,
             ran_at=datetime.utcnow().isoformat() + "Z",

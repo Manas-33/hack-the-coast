@@ -11,6 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.api import (
     ask,
+    calibration,
     decision,
     export,
     health,
@@ -58,6 +59,7 @@ app.include_router(otif.router, prefix="/api", tags=["otif"])
 app.include_router(holds.router, prefix="/api", tags=["holds"])
 app.include_router(ask.router, prefix="/api", tags=["ask"])
 app.include_router(export.router, prefix="/api", tags=["export"])
+app.include_router(calibration.router, prefix="/api", tags=["calibration"])
 
 
 @app.get("/")

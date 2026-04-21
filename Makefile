@@ -1,9 +1,10 @@
-.PHONY: help install ingest backend web demo clean smoke
+.PHONY: help install ingest calibrate backend web demo clean smoke
 
 help:
 	@echo "Targets:"
 	@echo "  install   - install backend + frontend deps"
 	@echo "  ingest    - run loader.py (Inbox -> DuckDB)"
+	@echo "  calibrate - derive penalty averages + customer profiles from DuckDB"
 	@echo "  backend   - boot FastAPI on :8001"
 	@echo "  web       - boot Next.js on :3001"
 	@echo "  demo      - boot both (backend + frontend) via start_all.sh"
@@ -16,6 +17,9 @@ install:
 
 ingest:
 	cd backend && . .venv/bin/activate && python -m app.ingest.loader
+
+calibrate:
+	cd backend && . .venv/bin/activate && python -m scripts.calibrate
 
 backend:
 	cd backend && ./start.sh
